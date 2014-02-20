@@ -7,8 +7,8 @@ The algorithm is based on a small statistical analysis of the compressibility of
 
 ### Algorithm
 The compression decider first looks at the block size:
-- if it is smaller than 256 bytes, use no compression algorithm
-- if it is smaller than 2048 bytes, use deflate (seems to work best for small sizes)
+- if it is smaller than 128 bytes, use no compression algorithm [\[1\]](https://rawgithub.com/Stivo/DeScaBaTo/master/R-files/sizes%20for%200%20to%20127%20byte%20blocks%20(3913%20samples).svg)
+- if it is smaller than 2048 bytes, use deflate (seems to work best for small sizes) [\[2\]](https://rawgithub.com/Stivo/DeScaBaTo/master/R-files/sizes%20for%20129%20to%202046%20byte%20blocks%20(11173%20samples).svg)
 
 After this, the used compression algorithm is dependent on the extension. If there is no extension, bzip2 is used. If there is an extension, a sampling is done. The first 31 blocks are compressed with each algorithm. The speeds are measured and the compression ratios recorded. The medians are used, both for speeds and for compression sizes.
 The rule to select the winner is:
@@ -29,7 +29,7 @@ Disadvantages:
 * Assumes that files with same extension have same compressibility, does not take variance into account
 * In the case where we have A with speed 1000 and ratio 1, B with speed 999 and ratio 0.98 and C with speed 1 and ratio 0.97 it selects C, even though maybe B would be a better choice. Time is not taken into account in relation to the ratio.
 
-If times were to be taken into account stronger, the faster algorithms would almost always win as the speed differences are several order of magnitudes higher than the differences in compression ratio.
+If times were to be taken into account stronger, the faster algorithms would almost always win as the speed differences are several order of magnitudes higher ([\[3\]](https://rawgithub.com/Stivo/DeScaBaTo/master/R-files/compression_speeds.svg), logarithmic scale on y) than the differences in compression ratio.
 
 This scheme may be refined in the future. If anybody knows some research about this topic, I would be interested.
 
