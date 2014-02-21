@@ -6,12 +6,14 @@ Each line has exactly two spaces before the filename. The first part is the name
 
 All files, that look like they are part of the backup but are not mentioned in the journal, are deleted.
 
-There is one extra case implemented, in case a file replaces several other files. In that case it's not possible to both update the journal with the deleted files and write the new files, an arbitrary crash could create an error state where both files are understood as part of the backup. 
+### Replace several files with a new file
+
+In this case it's not possible to both update the journal with the deleted files and write the new file, an arbitrary crash could create an error state where both files are understood as part of the backup. 
 If a file replaces other files, the journal contains a line like this:
     Finished_withUpdate 34 backup_2014-02-20.141729.315_2.zip
-The name has changed to indicate that there is a journal update inside the newly created file. The new zip file contains then a small text file named journalUpdates.txt, which contains a list of filenames to be replaced with this file.
+The name has changed to indicate that there is a journal update inside the newly created file. The new zip file contains then a small text file named journalUpdates.txt, which contains a list of filenames to be deleted if the replacing file is part of the backup.
 
-If a crash were to occur before all the replaced files were deleted, the journal handler knows which files to delete. If a crash were to occur before the new file is mentioned in the journal, the replacing file is deleted and that operation has to be repeated.
+If a crash were to occur before all the replaced files were deleted, the journal handler knows which files to delete. If a crash were to occur before the new file is mentioned in the journal, the replacing file is deleted and the operation has to be repeated.
 
 A file identifier, that was mentioned once in the journal, may never be used again.
 
