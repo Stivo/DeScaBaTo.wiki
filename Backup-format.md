@@ -4,20 +4,26 @@ The goals of the storage format are:
 * Minimize storage needed for an incremental backup
 * Never change existing files, always create new ones
 * Evolvability: All data is encoded either directly binary or in json formats. The version used to create the file is always referenced in a file, so future program versions can read an old format correctly.
-* Standards: Zip archives & json encodings can be read in any language. Unfortunately the zip.raes archive type for encrypted archives is not standard and may only have an implementation in java. It depends on the zip file format and AES encryption and is open source, so its not locked-in.
+* Low overhead with [kvstore format](https://github.com/Stivo/DeScaBaTo/wiki/KvStore-archive-format)
 * Allow arbitrary compression algorithms to be used for blocks
 * Volumes can be removed if volume indexes are created
 
-A backup consists of these files:
+### Storage Format: Backup folder metadata
+
+There are two files with information about this backup location:
+
 * backup.json: A json files that contains the configurated settings for this backup.
-* files-journal.txt: A text file containing the names of all finished files.
-* backup_2014-02-20.141729.315_2.zip: This contains the description of the files, folders and symlinks contained in this backup. The contents of the file are referenced by a hash pointing to a block or a hashlist. This file is needed for each incremental backup.
-* hashlists_2.zip: This file contains hashlists, in json encoded. Hashlists define for each file hash the hashes for each block that describes its content. These are not directly linked to a backup, the same file can be linked to many backups. For all files longer than the block size an entry is created herein, describing the list of hashes for the given hash.
-* volume_0.zip: The volume with the stored blocks. The blocks are in a folder named blocks/, their filenames are base64 url encoded hashes of their content.
-* volume_0.index.zip: A zip file containing a file named index. Its content is the list of hashes of blocks that are saved in volume_0.zip. This file is optional, and its creation can be enabled by adding --create-indexes to the command line.
+* files-journal.txt: A text file containing the names of all finished files and whether the last backup completed successfully.
 
-The blocks in the volume all start with a single byte which indicates the compression algorithm used to compress it. See the full list in the corresponding [java source file](https://github.com/Stivo/DeScaBaTo/blob/master/core/src/main/java/ch/descabato/CompressionMode.java). The rest of the block has to be decompressed using the correct algorithm and its hash should be the one encoded  in the filename.
+### Storage Format: Backup data
 
-All the zip files contain a file named manifest.txt, which encodes the version used to create this file and the date when it was created with json. The backup and hashlist files contain also a file named files.txt, which is a json encoded list of all contained serialized objects, including the serializer used (json, bson or smile).
+![Storage Format](https://raw.githubusercontent.com/Stivo/DeScaBaTo/master/doc/internals/storage-format.png)
 
-The hash lists are encoded in json format (may be binary encoded with bson or smile). 
+Then there are 4 types of files to contain the actual backups:
+
+* Volumes contain the actual data. They always contain a hash (16 bytes for MD5) and the corresponding block (1-100Kb), which is compressed with one of the compression algorithms. The first byte of the value determines which one. See the full list in the corresponding [java source file](https://github.com/Stivo/DeScaBaTo/blob/master/core/src/main/java/ch/descabato/CompressionMode.java).
+* The hashlists store the hashes for the blocks of large files. The file hash is used as a key here.
+* The backup_*.kvs file contains all the metadata of the files in the backup. This includes posix attributes, last modified dates and more.
+* The indexes are optional. By storing the index while backing up the volume does not have to be searched for all entries, which basically is a linked list. This improves performance when reading a backup.
+
+All the kvs files contain a key named manifest, which encodes the version used to create this file and the date when it was created with json. 
