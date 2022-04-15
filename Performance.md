@@ -1,7 +1,12 @@
 DeScaBaTo is highly tuned for local backups. It backs up 50 GiB in a matter of minutes with gzip compression.
 
-### Threading
-While backing up DeScaBaTo always uses exactly one thread for reading inputs and one thread for writing to the volumes. Each block is read once into memory and written once to disk. In between it is hashed, compared to a list of stored blocks, compressed and encrypted. The threads that do IO do no computations, so that they are IO bound. The other threads do the CPU bound tasks. Most calls are asynchronous, so threads don't have to wait on other threads.
+### Compression
+DeScaBaTo chooses between multiple different compression algorithms. By trading off compression speed vs size of backup for each file individually it can select the optimal algorithm in most cases. This turns out to be [zstd](https://facebook.github.io/zstd/) mostly.
+
+### Read once, write once
+1. DeScaBaTo checks whether the file last modified timestamp has changed since the last backup, if it has not, it can skip reading a file immediately.
+1. If a file has to be backed up (it's name is not known with that last modified timestamp), it will be read exactly once. The content may be written if it is new, so every byte will be at most written once as well.
+1. Everything is running in one thread for simplicity.
 
 ### Data locality
 When backing up for the first time, the data locality will be good. The files are read in order and the blocks will, more or less, be saved in order. However as the number of backups increases, the volumes may become more fragmented. 
